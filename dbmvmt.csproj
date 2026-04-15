@@ -1,0 +1,45 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationIcon>assets\dbmvmt.ico</ApplicationIcon>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3351.48" />
+    <PackageReference Include="Nefarius.ViGEm.Client" Version="1.21.256" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Remove="dbmvmt.Tests\**\*.cs" />
+  </ItemGroup>
+
+  <!-- WebView2 package adds a WPF assembly reference via its targets file.
+       This app is WinForms-only; removing the WPF reference avoids WindowsBase v4/v5 conflict warnings. -->
+  <Target Name="RemoveWebView2WpfReference" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Reference.FileName)' == 'Microsoft.Web.WebView2.Wpf'" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Keep runtime frontend bundle in sync with latest frontend/dist output.
+       We wipe destination first so stale hashed files do not linger. -->
+  <Target Name="SyncFrontendDist" AfterTargets="Build">
+    <ItemGroup>
+      <FrontendDistFiles Include="frontend\dist\**\*" />
+    </ItemGroup>
+
+    <RemoveDir Directories="$(OutDir)frontend\dist" />
+    <MakeDir Directories="$(OutDir)frontend\dist" />
+
+    <Copy
+      SourceFiles="@(FrontendDistFiles)"
+      DestinationFiles="@(FrontendDistFiles->'$(OutDir)frontend\dist\%(RecursiveDir)%(Filename)%(Extension)')"
+      SkipUnchangedFiles="false" />
+  </Target>
+
+</Project>
